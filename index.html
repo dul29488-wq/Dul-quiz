@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dul Quiz — Kahoot маягийн тоглоом</title>
+  <style>
+    :root {
+      --bg: #130626;
+      --card: #220b42;
+      --card-light: #31125d;
+      --text: #ffffff;
+      --muted: #c8b8e6;
+      --red: #e21b3c;
+      --red-dark: #a6112a;
+      --blue: #1368ce;
+      --blue-dark: #0c4891;
+      --yellow: #d89e00;
+      --yellow-dark: #9c7200;
+      --green: #26890c;
+      --green-dark: #195e07;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #3b1373 0%, var(--bg) 68%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: rgba(12, 3, 25, 0.55);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #ff3b6b, #8a2be2);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--card-light);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #26890c, #38b814);
+      box-shadow: 0 4px 0 #165405;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #1368ce, #2284fa);
+      box-shadow: 0 4px 0 #0b4182;
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+    }
+
+    .hero-card p {
+      color: var(--muted);
+      margin: 0 auto 22px;
+      max-width: 560px;
+      line-height: 1.5;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 12px 18px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .timer-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #4b1d8f;
+      border: 4px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .timer-circle.urgent {
+      background: var(--red);
+      animation: pulse 0.5s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .question-box {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .question-box h2 {
+      margin: 0;
+      font-size: clamp(1.25rem, 3vw, 1.8rem);
+      line-height: 1.35;
+    }
+
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .answers-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .answer-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      padding: 18px;
+      border-radius: 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-height: 84px;
+      transform: none;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .ans-0 { background: var(--red); box-shadow: 0 6px 0 var(--red-dark); }
+    .ans-1 { background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark); }
+    .ans-2 { background: var(--yellow); color: #191200; box-shadow: 0 6px 0 var(--yellow-dark); }
+    .ans-3 { background: var(--green); box-shadow: 0 6px 0 var(--green-dark); }
+
+    .shape-icon {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .answer-btn.dimmed {
+      opacity: 0.32;
+    }
+
+    .answer-btn.correct-highlight {
+      outline: 4px solid #7cff57;
+      opacity: 1;
+    }
+
+    .feedback-banner {
+      margin-top: 18px;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .feedback-banner.show {
+      display: flex;
+    }
+
+    .feedback-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin: 0 0 4px;
+    }
+
+    .feedback-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .editor-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .opt-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #140529;
+      color: #fff;
+      font-size: 0.98rem;
+    }
+
+    .q-list {
+      margin-top: 22px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .q-item {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-danger {
+      background: #9e1229;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+    }
+
+    .audio-hint {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">DUL</span>
+      <span>DUL QUIZ</span>
+    </div>
+    <div class="header-actions">
+      <button id="soundToggleBtn" type="button">🔊 Дуу: Асаалттай</button>
+      <button id="openEditorBtn" type="button">✏️ Асуулт нэмэх</button>
+      <button id="homeBtn" type="button">🏠 Эхлэл</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="homeScreen" class="screen active">
+      <div class="hero-card">
+        <h1>Дул Квиз Тоглоом</h1>
+        <p>Хурдан хариулж илүү их оноо цуглуулаарай! Дараалан зөв хариулбал Streak бонус бодогдоно. Бүх дууны эффект браузер дээр шууд үүснэ.</p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <button id="startGameBtn" class="btn-primary" type="button" style="font-size:1.1rem; padding:14px 28px;">
+            ▶ Тоглоом эхлүүлэх
+          </button>
+          <button id="quickEditBtn" class="btn-secondary" type="button" style="font-size:1.05rem; padding:14px 22px;">
+            + Өөрийн асуулт оруулах
+          </button>
+        </div>
+        <div class="audio-hint" id="audioStatusText">Хэрэв дуу сонсогдохгүй бол утасны медиа дуу болон Silent горимыг шалгаарай.</div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <div class="stats-bar">
+        <div class="stat-pill" id="qCounter">Асуулт 1 / 5</div>
+        <div class="stat-pill" id="streakBadge">🔥 Streak: 0</div>
+        <div class="stat-pill" id="scoreBadge">⭐ Оноо: 0</div>
+        <div class="timer-circle" id="timerCircle">15</div>
+      </div>
+
+      <div class="question-box">
+        <h2 id="questionText">Асуулт энд гарна</h2>
+      </div>
+
+      <div class="answers-grid" id="answersGrid"></div>
+
+      <div class="feedback-banner" id="feedbackBanner">
+        <div>
+          <p class="feedback-title" id="feedbackTitle"></p>
+          <p class="feedback-sub" id="feedbackSub"></p>
+        </div>
+        <button id="nextQuestionBtn" class="btn-primary" type="button">Дараагийн асуулт ➔</button>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div class="hero-card">
+        <h1>Тоглоом дууслаа!</h1>
+        <p id="finalSummary" style="font-size:1.15rem; color:#fff; font-weight:700;"></p>
+        <p id="finalRank"></p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <button id="playAgainBtn" class="btn-primary" type="button">🔄 Дахин тоглох</button>
+          <button id="backHomeFromResultBtn" type="button">🏠 Эхлэл рүү</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="editorScreen" class="screen">
+      <div class="editor-card">
+        <h2 style="margin-top:0;">Шинэ асуулт нэмэх</h2>
+        <div class="form-grid">
+          <input type="text" id="newQText" placeholder="Асуултаа бичнэ үү (жишээ нь: Монгол Улсын нийслэл?)" />
+          <div class="opt-row">
+            <span>🔺</span>
+            <input type="text" id="opt0" placeholder="Хариулт 1 (Улаан)" />
+            <label><input type="radio" name="correctOpt" value="0" checked /> Зөв</label>
+          </div>
+          <div class="opt-row">
+            <span>🔷</span>
+            <input type="text" id="opt1" placeholder="Хариулт 2 (Цэнхэр)" />
+            <label><input type="radio" name="correctOpt" value="1" /> Зөв</label>
+          </div>
+          <div class="opt-row">
+            <span>🟡</span>
+            <input type="text" id="opt2" placeholder="Хариулт 3 (Шар)" />
+            <label><input type="radio" name="correctOpt" value="2" /> Зөв</label>
+          </div>
+          <div class="opt-row">
+            <span>🟩</span>
+            <input type="text" id="opt3" placeholder="Хариулт 4 (Ногоон)" />
+            <label><input type="radio" name="correctOpt" value="3" /> Зөв</label>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+            <button id="saveQuestionBtn" class="btn-primary" type="button">+ Асуулт хадгалах</button>
+            <button id="resetDefaultBtn" type="button">Үндсэн асуултуудыг сэргээх</button>
+          </div>
+        </div>
+
+        <div class="q-list" id="questionList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_QUESTIONS = [
+      {
+        q: "HTML ямар зориулалттай хэл вэ?",
+        options: ["Вэб хуудасны бүтэц", "Өгөгдлийн сан удирдах", "Зураг засах", "Үйлдлийн систем"],
+        correct: 0
+      },
+      {
+        q: "2² + 3² хэд вэ?",
+        options: ["10", "13", "12", "25"],
+        correct: 1
+      },
+      {
+        q: "Дэлхий дээрх хамгийн том далай аль нь вэ?",
+        options: ["Энэтхэгийн далай", "Атлантын далай", "Номхон далай", "Хойд мөсөн далай"],
+        correct: 2
+      },
+      {
+        q: "CSS-ийн үндсэн үүрэг юу вэ?",
+        options: ["Сервер ажиллуулах", "Загвар ба өнгө тохируулах", "Файл шахах", "Вирус устгах"],
+        correct: 1
+      },
+      {
+        q: "Монгол бичиг
+        
